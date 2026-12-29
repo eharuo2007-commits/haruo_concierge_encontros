@@ -709,8 +709,6 @@
         (function () {
             // Elementos principais
             const form = document.getElementById('concierge-form');
-            const submitBtn = form.querySelector('button[type="submit"]');
-            const submitBtnLabel = submitBtn ? submitBtn.querySelector('span') : null;
             const receiptView = document.getElementById('receipt-view');
             const receiptSummary = document.getElementById('receipt-summary');
             const btnWhatsapp = document.getElementById('btn-whatsapp');
@@ -837,12 +835,8 @@
             }
 
             // Envio e validação do formulário
-            form.addEventListener('submit', async (e) => {
+            form.addEventListener('submit', (e) => {
                 e.preventDefault();
-
-                if (submitBtn && submitBtn.disabled) {
-                    return;
-                }
 
                 // 1. Horário (múltipla escolha)
                 const horarioEls = Array.from(form.querySelectorAll('input[name="horario"]:checked'));
@@ -927,62 +921,6 @@
                     transporteTexto = `Prefiro ir sozinha (destino revelado até no máximo ${horas}h antes do início da saída)`;
                 }
 
-                // Desabilitar botão durante envio para evitar cliques duplos
-                const originalBtnText = submitBtnLabel ? submitBtnLabel.textContent : '';
-                if (submitBtn) {
-                    submitBtn.disabled = true;
-                    submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
-                    if (submitBtnLabel) {
-                        submitBtnLabel.textContent = 'Confirmando agendamento...';
-                    }
-                }
-
-                // Enviar respostas por e-mail via FormSubmit (AJAX com FormData para evitar preflight CORS)
-                let emailSent = false;
-                try {
-                    const formData = new FormData();
-                    formData.append('_subject', 'Nova Reserva Confirmada — Haruo Concierge (#HRU-2027-TIFOSI)');
-                    formData.append('_template', 'table');
-                    formData.append('_captcha', 'false');
-                    formData.append('Protocolo', protocolCode);
-                    formData.append('Horário Preferível', horarioList.join(', '));
-                    formData.append('Atividades', atividadesList.join(', '));
-                    formData.append('Comida', comidaList.join(', '));
-                    formData.append('Nível de Elegância', eleganciaEl.value);
-                    formData.append('Cumprimento', cumprimentoEl.value);
-                    formData.append('Cláusula Obrigatória', 'Beijar sua mão é inegociável pro meu cavalheirismo');
-                    formData.append('Transporte', transporteTexto);
-
-                    const response = await fetch('https://formsubmit.co/ajax/eharuo2007@gmail.com', {
-                        method: 'POST',
-                        headers: {
-                            'Accept': 'application/json'
-                        },
-                        body: formData
-                    });
-
-                    if (response.ok) {
-                        const data = await response.json().catch(() => null);
-                        if (!data || (data.success !== 'false' && data.success !== false)) {
-                            emailSent = true;
-                        } else {
-                            console.error('Erro retornado pelo FormSubmit:', data);
-                        }
-                    } else {
-                        console.error('Falha ao enviar agendamento via FormSubmit:', response.status, response.statusText);
-                    }
-                } catch (err) {
-                    console.error('Erro ao enviar agendamento via FormSubmit:', err);
-                } finally {
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
-                        if (submitBtnLabel) {
-                            submitBtnLabel.textContent = originalBtnText;
-                        }
-                    }
-                }
-
                 // Montar resumo visual no comprovante
                 const summaryItems = [
                     { label: 'Horário Preferível', value: horarioList.join(' • ') },
@@ -1024,10 +962,6 @@
                 form.classList.add('hidden');
                 receiptView.classList.remove('hidden');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
-
-                if (emailSent) {
-                    showToast('Agendamento confirmado e enviado para a equipe!');
-                }
             });
 
             // Botão Copiar Resumo (compatível com iFrame via execCommand)
